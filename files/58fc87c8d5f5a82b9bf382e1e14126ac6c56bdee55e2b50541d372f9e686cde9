@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en" class="dark"><head><meta charset="utf-8">
+<title>Daily Portal</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="glass/tokens.css">
+<style>
+/* Built on the Apple Liquid Glass tokens (glass/tokens.css), with this app's warm accent and low-glare tints. */
+:root{--dim:.45}
+/* :not(#_) makes these win over the dark-mode colours in glass/tokens.css, which otherwise darken the glass on a Mac in dark mode. */
+:root.dark:not(#_){color-scheme:dark;--ink:#f5f3ef;--soft:#e4e4e1;--glow:#e9b9a0;--tint:var(--glow);--label:var(--ink);--label-2:var(--soft);--separator:rgba(255,255,255,.16);--fill:rgba(255,255,255,.065);--fill-2:rgba(255,255,255,.2);
+--glass:rgba(24,31,35,.05);--glass-refract:rgba(24,31,35,.05);--glass-thick:rgba(30,40,45,.97);--glass-blur:blur(3px);--glass-sheen:0;--rim-1:rgba(255,255,255,.62);--rim-2:rgba(255,255,255,.1);--rim-3:rgba(255,255,255,.34);--glass-shadow:0 14px 38px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.25)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#1b272c;color:var(--ink);font:17px/1.47 var(--font);letter-spacing:var(--tr-body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+#bg svg{position:absolute;inset:0;width:100%;height:100%}
+#photo{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0}
+#veil{position:absolute;inset:0;background:linear-gradient(rgba(12,18,21,.5),rgba(12,18,21,0) 55%),rgba(12,18,21,var(--dim))}
+body:not(.pic) #veil{background:none}
+[hidden]{display:none!important}
+.fit main{visibility:hidden}
+.fit #bg{z-index:5;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.fit #bg.held{cursor:grabbing}
+#fitBar{position:fixed;z-index:6;left:50%;bottom:20px;translate:-50% 0;width:min(560px,calc(100% - 32px));padding:18px 20px;display:grid;gap:8px}
+#fitBar .row{margin-top:4px}
+#msg{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:24px;cursor:pointer;background:radial-gradient(ellipse at center,rgba(10,15,18,.55),rgba(10,15,18,.25))}
+#msg svg{width:min(720px,100%);max-height:70%;overflow:visible;fill:none;stroke:#fbf3ea;stroke-width:44;stroke-linecap:round;stroke-linejoin:round}
+.hush main{visibility:hidden}
+main{width:min(max(600px,64vw),1000px,100%);min-height:100%;margin:auto;padding:36px 20px 28px;display:flex;flex-direction:column;gap:14px}
+.app main{padding-top:58px}
+header{padding:0 6px 8px}
+h1{font-size:clamp(32px,7vw,42px);line-height:1.08;letter-spacing:-.022em;font-weight:650;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--ink);white-space:pre-line;text-wrap:balance}
+h1,header p{text-shadow:0 1px 14px rgba(0,0,0,.45)}
+h2{font-size:21px;line-height:1.25;letter-spacing:-.01em;margin:0;font-weight:620}
+p{margin:0}
+button.glass,footer.glass{--glass-shadow:0 4px 14px rgba(0,0,0,.18)}
+.glass{border-radius:28px;text-shadow:0 0 3px rgba(0,0,0,.6),0 1px 8px rgba(0,0,0,.65)}
+.main,textarea,.over{text-shadow:none}
+#flow{flex:1;display:flex;flex-direction:column;gap:16px;min-height:0}
+#steps{display:flex;gap:10px;margin:0;padding:0 4px;list-style:none;font-size:15px;color:var(--ink);text-shadow:0 1px 10px rgba(0,0,0,.6)}
+#steps li{flex:1}
+#steps li::before{content:"";display:block;height:4px;border-radius:3px;background:rgba(255,255,255,.28);margin-bottom:6px}
+#steps li.done::before{background:var(--glow)}
+#steps li.skip::before{background:rgba(255,255,255,.62)}
+#steps li[aria-current]{font-weight:650}
+#deck{flex:1;display:grid;grid-template-rows:1fr minmax(min-content,2fr) 1fr;justify-items:center;container-type:inline-size;min-height:390px;position:relative;z-index:2}
+#card{grid-row:2;width:max(50cqw,260px);display:flex;flex-direction:column;border-radius:28px;--glass-shadow:0 6px 16px rgba(0,0,0,.28);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;will-change:translate,scale}
+#card.ask{cursor:default;touch-action:auto}
+#card.lift{cursor:grabbing;background:rgba(24,31,35,.2)!important;-webkit-backdrop-filter:var(--glass-blur)!important;backdrop-filter:var(--glass-blur)!important;transition:scale .55s cubic-bezier(.2,.8,.2,1)}
+#card.home{transition:translate .42s cubic-bezier(.2,.9,.25,1),scale .42s cubic-bezier(.2,.9,.25,1)}
+#card>h1{margin:auto;padding:18px;text-align:center;font-size:clamp(26px,4.6cqw,38px);line-height:1.15;text-shadow:0 0 3px rgba(0,0,0,.6),0 2px 14px rgba(0,0,0,.7)}
+/* After a skip: the record so far. */
+.rec{margin:auto;padding:20px;display:grid;gap:10px;justify-items:center;text-align:center;font-size:17px;line-height:1.35}
+.rec dl{margin:0;display:grid;grid-template-columns:auto auto;gap:3px 18px;text-align:left}
+#deck:has(.rec){grid-template-rows:1fr auto 1fr}
+.rec p{text-wrap:balance}
+.rec dt{font-weight:600}
+.rec dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.rec button{margin-top:4px;padding:8px 24px}
+#bins{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#bins button{min-height:104px;border-radius:32px;flex-direction:row;gap:14px;text-align:left;font-size:20px;font-weight:600;transition:scale .22s var(--ease-out),background-color .22s var(--ease-out),color .22s}
+#bins span{display:grid;line-height:1.3}
+#bins svg{width:34px;height:34px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bins #toDone svg{color:#2a2321;background:var(--glow);border-radius:50%;padding:7px;stroke-width:3}
+#bins #toSkip svg{background:var(--fill);border-radius:50%;padding:7px;stroke-width:3}
+#bins .over{scale:1.05;background-color:rgba(255,255,255,.3)}
+#bins #toDone.over{background-color:var(--glow);color:#2a2321}
+/* Greeting at the top, the two week boxes in the middle of the space below it. */
+#home{flex:1;display:grid;gap:14px;grid-template-rows:auto 1fr auto auto 1fr}
+#home header{grid-row:1}#home .card{grid-row:3}#home .card+.card{grid-row:4}
+/* No frost at all: the photo stays sharp behind the week boxes. */
+@media not (prefers-contrast:more){:root.dark:not(#_) .clear{--glass:transparent;--glass-refract:transparent;--glass-blur:none}}
+.week{display:flex;margin:4px 0 0;padding:0;list-style:none;font-size:15px}
+.week li{flex:1;text-align:center}
+.week li::before{content:"";display:block;width:30px;height:30px;margin:0 auto 7px;border-radius:50%;background:linear-gradient(0deg,var(--fill-day) var(--full),rgba(255,255,255,.26) var(--full));box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+/* Sunrise orange for mornings, pale moon yellow for days. */
+#weekAM{--fill-day:#e5a36c}
+#weekPM{--fill-day:#fdf3c0}
+.week .next::before{background:none}
+.week [aria-current]{font-weight:700}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(8,13,16,.42);border:0;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3);border-radius:14px;padding:10px 14px;min-height:44px}
+textarea{min-height:96px;resize:vertical;display:block}
+::placeholder{color:#b4b9b7;opacity:1}
+#hello:focus{outline:0!important}
+:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+input:focus-visible,textarea:focus-visible{border-radius:14px}
+button,.btn{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--fill);border:0;border-radius:999px;min-height:44px;padding:8px 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center;transition:scale .12s var(--ease-out),background-color .2s var(--ease-out)}
+button:active,.btn:active{scale:.96}
+button:not(.glass):hover,.btn:hover{background:var(--fill-2)}
+.btn:focus-within{outline:3px solid var(--glow);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.main,button.main{background:var(--glow);color:#2a2321}
+button.main:hover{background:#f2cab5}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.card{padding:20px;display:grid;gap:12px}
+.card>p,.set p{color:var(--soft);font-size:16px}
+.card .q{color:var(--ink);font-size:18px}
+.bar{padding:14px 16px 14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.bar p{flex:1 1 220px;font-size:16px}
+footer{margin:auto auto 0;padding:5px;display:flex;gap:2px;border-radius:999px}
+footer button{background:none;white-space:nowrap}
+dialog{width:min(520px,calc(100% - 32px));max-height:calc(100% - 64px);color:var(--ink);background:#222e33;border:0;border-radius:30px;padding:24px;overflow:auto;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.26),0 30px 80px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(8,12,14,.6)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.set{padding:16px 0;border-top:.5px solid var(--separator);display:grid;gap:10px}
+.set h3{font-size:17px;margin:0;font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--glow);margin:0}
+#log{list-style:none;margin:0;padding:0}
+#log li{padding:14px 0;border-top:.5px solid var(--separator)}
+#log small{color:var(--soft);font-size:14px;display:block}
+#log p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+#log button{min-height:44px;font-size:14px;background:none;border:0;padding:0;color:var(--soft);text-decoration:underline}
+@media(max-height:760px){#bins button{min-height:78px}main{padding-top:18px;padding-bottom:14px}#deck{min-height:340px}}
+@media(max-width:480px){footer button{padding:10px 6px;font-size:14px}#steps{font-size:13px;gap:8px}#bins button{padding:8px 12px;gap:10px;font-size:17px}}
+@media(prefers-reduced-motion:reduce){*,#card.lift,#card.home{transition:none!important}}
+/* The glass is see-through by design, so it stays light even when the Mac setting Reduce transparency is on. */
+@media(prefers-reduced-transparency:reduce){.glass,.glass.is-refracting{background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}}
+@media(prefers-contrast:more){:root.dark:not(#_){--glass:rgba(16,21,24,.92);--glass-refract:rgba(16,21,24,.92);--soft:#f0f0ee;--separator:rgba(255,255,255,.5)}}
+/* The strip at the top that drags the window. */
+#grab{position:fixed;inset:0 0 auto;height:30px;z-index:7;-webkit-app-region:drag}
+.setup #back,.setup footer{display:none}
+#setup{margin:auto;width:min(540px,100%);padding:28px;display:grid;gap:16px;text-shadow:0 0 3px rgba(0,0,0,.6),0 1px 8px rgba(0,0,0,.65)}
+#setup [data-step]{display:grid;gap:12px}
+#setup h1{font-size:34px}
+#setup h1:focus{outline:0!important}
+#setup label{font-weight:600}
+#setup .dotsteps{display:flex;gap:8px;margin:0;padding:0;list-style:none}
+#setup .dotsteps li{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.3)}
+#setup .dotsteps .on{background:var(--glow)}
+#setup .go{justify-content:space-between;align-items:center;margin-top:4px}
+#setup input[type=text],#setup .habits button,#setup .btn{background:rgba(8,13,16,.55)}
+.habits{display:grid;gap:8px}
+.habits ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.habits li,.habits .add{display:flex;gap:6px;align-items:center}
+.habits input{flex:1}
+.habits .mini{width:44px;padding:0;flex:none}
+.habits .mini svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.habits .ideas{display:flex;flex-wrap:wrap;gap:8px}
+.habits .ideas button{font-size:15px;font-weight:500}
+#steps li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#card h1,.rec h2,.rec dt,#hello{overflow-wrap:anywhere}
+#msg text{fill:#fbf3ea;stroke:none;font-size:700px;text-anchor:middle}
+</style></head><body class="app"><div id="grab"></div>
+<div id="bg" aria-hidden="true">
+<svg viewBox="0 0 1200 900" preserveAspectRatio="xMidYMax slice"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22353d"/><stop offset=".45" stop-color="#4d6268"/><stop offset=".72" stop-color="#a5877f"/><stop offset="1" stop-color="#b98f7d"/></linearGradient>
+<radialGradient id="sun"><stop offset="0" stop-color="#e9c1a6" stop-opacity=".75"/><stop offset="1" stop-color="#e9c1a6" stop-opacity="0"/></radialGradient>
+<linearGradient id="h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d7a7a"/><stop offset="1" stop-color="#8f8480"/></linearGradient>
+<linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#53646a"/><stop offset="1" stop-color="#6d7576"/></linearGradient>
+<linearGradient id="h3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34474e"/><stop offset="1" stop-color="#40545a"/></linearGradient>
+<linearGradient id="h4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f2e34"/><stop offset="1" stop-color="#162227"/></linearGradient></defs>
+<rect width="1200" height="900" fill="url(#sky)"/><circle cx="780" cy="520" r="360" fill="url(#sun)"/><circle cx="780" cy="512" r="40" fill="#e8c4ab"/>
+<path fill="url(#h1)" d="M0 540C130 480 220 455 330 500S520 570 640 520 860 440 980 490 1130 540 1200 505V900H0Z"/>
+<path fill="url(#h2)" d="M0 610C160 540 270 600 400 625S640 560 790 590 1040 670 1200 585V900H0Z"/>
+<path fill="url(#h3)" d="M0 690C190 720 300 640 470 665S760 760 910 705 1100 650 1200 680V900H0Z"/>
+<path fill="url(#h4)" d="M0 770C150 730 330 800 520 805S880 750 1200 800V900H0Z"/></svg>
+<img id="photo" alt="" hidden><div id="veil"></div></div>
+
+<div id="msg" hidden></div>
+<section id="fitBar" class="glass glass-text" data-refract data-refract-blur="3" aria-label="Adjust photo" hidden><p>Drag the photo to choose what shows.</p>
+<label for="zoom">Zoom</label><input type="range" id="zoom" min="100" max="400">
+<div class="row"><button id="fitOk" class="main">Use this view</button><button id="fitReset">Reset</button><button id="fitNo">Cancel</button></div></section>
+<main>
+<section id="noStore" class="glass glass-text bar" data-refract data-refract-blur="3" hidden><p>This window can't save anything. What you log will be lost when you close it.</p></section>
+<section id="setup" class="glass glass-text" data-refract data-refract-blur="3" aria-label="Set up" hidden>
+<ol class="dotsteps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+<div class="habits" data-step="0"><h1 tabindex="-1">Welcome</h1><p>This is your daily portal. Setting it up takes about a minute, and everything you enter stays on this computer.</p>
+<label for="who">What's your name?</label><input type="text" id="who" maxlength="24" autocomplete="off" spellcheck="false"></div>
+<div data-step="1" hidden><h1 tabindex="-1">Your mornings</h1><p>What do you want to do each morning? You'll see one card at a time, in this order.</p><div class="habits" id="edAM"></div></div>
+<div data-step="2" hidden><h1 tabindex="-1">Your days</h1><p>What do you want to do each day? These cards show up when you open the app after 8 PM.</p><div class="habits" id="edPM"></div></div>
+<div data-step="3" hidden><h1 tabindex="-1">Your background</h1><p>Keep this photo or choose your own. You can change it later in Settings.</p><div class="row"><button id="pick0">Choose a photo</button><button id="adjust0">Adjust this one</button></div><p id="picInfo0" role="status"></p></div>
+<div class="row go"><button id="prev">Back</button><button id="next" class="main">Continue</button></div></section>
+<section id="flow" aria-label="This morning">
+<ol id="steps"></ol>
+<div id="deck"><article id="card" class="glass glass-text" data-refract data-refract-blur="3" data-refract-bezel="14"></article></div>
+<div id="bins"><button id="toSkip" class="glass" data-refract data-refract-blur="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Skipped today</span></button><button id="toDone" class="glass" data-refract data-refract-blur="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L19 7"/></svg><span>Done</span></button></div>
+</section>
+<section id="home" hidden>
+<header><h1 id="hello" tabindex="-1"></h1><p id="sub"></p></header>
+<div class="glass glass-text card clear" data-refract data-refract-blur="0"><h2>Your mornings this week</h2><ol id="weekAM" class="week"></ol></div>
+<div class="glass glass-text card clear" data-refract data-refract-blur="0"><h2>Your days this week</h2><ol id="weekPM" class="week"></ol></div>
+</section>
+<footer class="glass" data-refract data-refract-blur="3"><button id="back" hidden>Go back</button><button id="openLog">Your words</button><button id="openSet">Settings</button></footer>
+</main>
+
+<dialog id="logD" aria-labelledby="logH"><div class="top"><h2 id="logH">Your words</h2><button data-close>Close</button></div>
+<p id="logNone">The kind things you tell yourself will gather here.</p><ul id="log"></ul></dialog>
+
+<dialog id="setD" aria-labelledby="setH"><div class="top"><h2 id="setH">Settings</h2><button data-close>Done</button></div>
+<div class="set"><h3>Your name</h3><input type="text" id="who2" aria-label="Your name" maxlength="24" autocomplete="off" spellcheck="false"></div>
+<div class="set"><h3>Morning habits</h3><div class="habits" id="edAM2"></div></div>
+<div class="set"><h3>Daily habits, after 8 PM</h3><div class="habits" id="edPM2"></div><p>If you remove a habit, its past records are kept. Add it again with the same name to pick up where you left off.</p></div>
+<div class="set"><h3>Background</h3>
+<div class="row"><label class="btn">Choose a photo<input type="file" id="pick" accept="image/*,.heic,.heif"></label><button id="adjust" hidden>Adjust photo</button><button id="unpick" hidden>Remove photo</button><button id="original" hidden>Use the original photo</button></div>
+<div id="dimBox" hidden><label for="dim">Dim the photo</label><input type="range" id="dim" min="30" max="80"></div>
+<p id="picInfo">Your photo stays on this computer.</p></div>
+<div class="set"><h3>Backup</h3><p>Everything you log is kept on this computer only. A backup file keeps it safe, or moves it to another computer. Your photo isn't included.</p>
+<div class="row"><button id="save">Save a backup</button><label class="btn">Restore a backup<input type="file" id="load" accept=".json,application/json"></label><button id="loadYes" class="main" hidden>Replace with this backup</button></div><p id="backInfo" role="status"></p></div>
+<div class="set" data-update="2"><h3>Updates</h3><p>You have update 2. New ones arrive on their own when this computer is online.</p></div></dialog>
+
+<script src="glass/refraction.js"></script>
+<script src="letters.js"></script>
+<script src="gift.js"></script>
+<script src="wrap.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='portal.v1',MAX=8;
+// The person's own habits: the ids in each routine, and the name of every id.
+let AM=[],PM=[],NAME={};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Evening cards run from 8 PM until the day turns over at 3 AM.
+const late=()=>{const h=new Date().getHours();return h>=20||h<3},list=()=>late()?PM:AM;
+// A new day begins at 3 AM, so a late night still belongs to the day before.
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayOf=(back=0)=>{const d=new Date();if(d.getHours()<3)back++;d.setHours(12,0,0,0);d.setDate(d.getDate()-back);return key(d)};
+const nice=k=>new Date(k+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k)&&!isNaN(new Date(k+'T12:00')),str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const part=v=>typeof v==='number'&&v>=0&&v<=1?v:.5;
+const isId=t=>typeof t==='string'&&/^(b|m|w|s|ex|di|ro|wa|dp|h[a-z0-9]{8})$/.test(t);
+const ids=a=>Array.isArray(a)?[...new Set(a.filter(isId))].slice(0,MAX):null;
+// gone: habits that were removed, kept so their records can be picked up again.
+function habits(h){
+  const seen=new Set(),read=(a,n)=>(Array.isArray(a)?a:[]).flatMap(x=>{const name=str(x?.name,40).trim();if(!isId(x?.id)||!name||seen.has(x.id)||n--<=0)return [];seen.add(x.id);return [{id:x.id,name}]});
+  return {am:read(h?.am,MAX),pm:read(h?.pm,MAX),gone:(Array.isArray(h?.gone)?h.gone:[]).filter(x=>isId(x?.id)&&!seen.has(x.id)&&str(x.name,40)).map(x=>({id:x.id,name:str(x.name,40),in:x.in==='pm'?'pm':'am'}))}}
+function clean(o){
+  o=o&&typeof o==='object'?o:{};const s={name:str(o.name,24).trim(),habits:habits(o.habits),ready:false,bg:o.bg==='none'?'none':'',days:{},slips:[],greeted:str(o.greeted,10),greetedPM:str(o.greetedPM,10),won:str(o.won,10),draft:str(o.draft,5000),ask:o.ask&&isDay(o.ask.day)&&isId(o.ask.t)?{day:o.ask.day,t:o.ask.t}:null,dim:Math.min(80,Math.max(30,+o.dim||45)),pic:{x:part(o.pic?.x),y:part(o.pic?.y),z:Math.min(4,Math.max(1,+o.pic?.z||1))}};
+  const st=v=>v==='done'||v==='skip'?v:'';
+  for(const [k,v] of Object.entries(o.days||{}))if(isDay(k)&&v){const d=s.days[k]={note:str(v.note,300)};for(const t in v)if(isId(t)&&st(v[t]))d[t]=v[t];for(const p of ['am','pm'])if(ids(v[p])?.length)d[p]=ids(v[p])}
+  if(Array.isArray(o.slips))for(const x of o.slips)if(x&&isDay(x.day)&&str(x.a,5000))s.slips.push({day:x.day,q:str(x.q,300),a:str(x.a,5000)});
+  s.ready=o.ready===true&&!!s.name&&s.habits.am.length>0&&s.habits.pm.length>0;return s}
+let S,ok=true;
+try{S=clean(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{S=clean();try{localStorage.setItem(KEY+'.unreadable',localStorage.getItem(KEY)||'')}catch{}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));ok=true}catch{ok=false}$('noStore').hidden=ok};
+function load(){AM=S.habits.am.map(h=>h.id);PM=S.habits.pm.map(h=>h.id);NAME=Object.fromEntries([...S.habits.am,...S.habits.pm].map(h=>[h.id,h.name]))}
+load();
+let today=dayOf(),shown=list(),pending=null,own=false,busy=false,g=null;
+const day=k=>S.days[k]||(S.days[k]={note:''});
+const still=matchMedia('(prefers-reduced-motion:reduce)'),ms=n=>still.matches?1:n;
+// Messages that write themselves, then fade. A click or key skips ahead.
+let playing=false;
+// Turns lines of text into pen strokes, centred under each other.
+function ink(rows){
+  const has=c=>c===' '||Object.hasOwn(LETTERS,c);
+  const fit=rows.map(t=>[...t.normalize('NFC')].map(c=>has(c)?c:c.normalize('NFD').replace(/[\u0300-\u036f]/g,'')).join(''));
+  const h=860+(rows.length-1)*1080+500;
+  if(![...fit.join('')].every(has))return{w:Math.max(...rows.map(t=>[...t].length))*560+400,h,text:rows};
+  const lines=fit.map(t=>{let x=0;const S=[];for(const c of t){if(c!==' ')for(const q of LETTERS[c].slice(1)){const P=[];for(let i=0;i<q.length;i+=2)P.push([q[i]+x,-q[i+1]]);S.push(P)}x+=c===' '?430:LETTERS[c][0]}
+    const X=S.flat().map(p=>p[0]);return{S,lo:Math.min(...X),hi:Math.max(...X)}});
+  const w=Math.max(5000,...lines.map(l=>l.hi-l.lo)); // short messages keep the same pen size as long ones
+  return{w:w+120,h,d:lines.flatMap((l,i)=>l.S.map(q=>curve(q.map(p=>[p[0]+60+(w-l.hi+l.lo)/2-l.lo,p[1]+860+i*1080]))))}}
+function curve(P){
+  const n=P.length,f=Math.round,T=P.map((b,i)=>{if(!i||i===n-1)return[0,0];const a=P[i-1],c=P[i+1],u=[b[0]-a[0],b[1]-a[1]],v=[c[0]-b[0],c[1]-b[1]],lu=Math.hypot(...u)||1,lv=Math.hypot(...v)||1;
+    if((u[0]*v[0]+u[1]*v[1])/(lu*lv)<-.15)return[0,0];const t=[u[0]/lu+v[0]/lv,u[1]/lu+v[1]/lv],l=Math.hypot(...t)||1;return[t[0]/l,t[1]/l]}); // real corners stay sharp
+  let out=`M${f(P[0][0])} ${f(P[0][1])}`;for(let i=0;i<n-1;i++){const a=P[i],b=P[i+1],k=Math.hypot(b[0]-a[0],b[1]-a[1])/3;
+    out+=`C${f(a[0]+T[i][0]*k)} ${f(a[1]+T[i][1]*k)} ${f(b[0]-T[i+1][0]*k)} ${f(b[1]-T[i+1][1]*k)} ${f(b[0])} ${f(b[1])}`}
+  return out}
+async function write(rows,label,more){
+  const m=$('msg'),k=ink(rows);let skip;const skipped=new Promise(r=>skip=r),nap=n=>Promise.race([new Promise(r=>setTimeout(r,n)),skipped]);
+  playing=true;document.body.classList.add('hush');m.innerHTML=`<svg viewBox="0 0 ${k.w} ${k.h}" role="img" aria-label="${esc(label)}">${k.text?k.text.map((t,i)=>`<text x="${k.w/2}" y="${860+i*1080}">${esc(t)}</text>`).join(''):k.d.map(d=>`<path d="${d}"/>`).join('')}</svg>`;m.hidden=false;
+  const go=e=>{e.preventDefault();if(!e.repeat)skip()};m.addEventListener('pointerdown',go);addEventListener('keydown',go);
+  m.animate([{opacity:0},{opacity:1}],{duration:still.matches?300:700,easing:'ease-out'});
+  if(!still.matches){let at=500;for(const p of m.querySelectorAll('path')){const n=p.getTotalLength(),t=Math.max(45,n/11);
+      p.style.strokeDasharray=`${n} ${n+200}`;p.animate([{strokeDashoffset:n,opacity:0},{strokeDashoffset:n*.98,opacity:1,offset:.02},{strokeDashoffset:0,opacity:1}],{duration:t,delay:at,fill:'backwards',easing:'linear'});at+=t+12}
+    await nap(at)}
+  await nap(1500);m.removeEventListener('pointerdown',go);removeEventListener('keydown',go);
+  await m.animate([{opacity:1},{opacity:0}],{duration:still.matches?300:800,easing:'ease-in',fill:'forwards'}).finished.then(a=>{m.hidden=true;m.innerHTML='';a.cancel()});
+  if(more)return; // another message follows, so the page stays hidden
+  document.body.classList.remove('hush');playing=false;await reveal()}
+// Each glass piece fades by itself: fading a parent would switch the glass effect off until the end.
+const reveal=()=>Promise.all([...document.querySelectorAll('main .glass,#steps,main header')].filter(e=>e.offsetWidth).map(e=>e.animate([{opacity:0},{opacity:1}],{duration:still.matches?200:700,easing:'ease-out'}).finished));
+// Catches a new day, or 8 PM passing, while the app sits open.
+function sync(){if(!S.ready||busy||g||(dayOf()===today&&list()===shown))return;today=dayOf();draw()}
+const greeted=()=>late()?'greetedPM':'greeted';
+async function greet(){
+  sync();
+  if(wrapped||!S.ready||playing||busy||g||document.hidden||document.body.classList.contains('fit')||document.querySelector('dialog[open]')||S[greeted()]===today)return;
+  S[greeted()]=today;save();const h=new Date().getHours(),w=h>=3&&h<12?'morning':h>=12&&h<18?'afternoon':'evening';
+  busy=true;try{await write([`Good ${w}`,S.name],`Good ${w} ${S.name}`)}finally{busy=false}}
+async function arrive(){
+  if($('home').hidden)return enter(card);
+  if(shown===PM)return reveal();
+  const n=AM.filter(t=>day(today)[t]==='done').length;
+  // Once a day, after the morning cards.
+  if(S.won!==today){S.won=today;save();const [w]=n>1?[['Way to start today','with some wins']]:n?[['Way to start today','with a win']]:[["Ain't no thing,",'head up and','move onward']];await write(w,w.join(' '))}else await reveal()}
+// Where the card rests, without any drag or shrink applied.
+const rest=()=>{const d=$('deck').getBoundingClientRect();return{x:d.x+card.offsetLeft,y:d.y+card.offsetTop,width:card.offsetWidth,height:card.offsetHeight}};
+const card=$('card'),bins={done:$('toDone'),skip:$('toSkip')};
+const current=()=>shown.find(t=>!day(today)[t]);
+// The first day this routine was logged, written like "December 21st".
+const since=()=>{const k=Object.keys(S.days).filter(k=>shown.some(t=>S.days[k][t])).sort()[0]||today,d=new Date(k+'T12:00'),n=d.getDate(),y=d.getFullYear();
+  return d.toLocaleDateString('en-US',{month:'long'})+' '+n+(n>10&&n<14?'th':['th','st','nd','rd'][n%10]||'th')+(y===new Date().getFullYear()?'':', '+y)};
+function draw(){
+  document.body.classList.toggle('setup',!S.ready);$('setup').hidden=S.ready;if(!S.ready){$('flow').hidden=$('home').hidden=true;return}
+  shown=list();const T=shown,d=day(today),ask=S.ask&&S.ask.day===today&&T.includes(S.ask.t)?S.ask.t:null,t=ask||current(),home=!t;
+  $('flow').hidden=home;$('home').hidden=!home;$('openLog').hidden=!S.slips.length&&!Object.values(S.days).some(v=>v.note.trim());$('back').hidden=!T.some(x=>d[x]);
+  card.classList.remove('lift','home');card.classList.toggle('ask',!!ask);for(const k of ['translate','scale','opacity','transform-origin'])card.style.removeProperty(k);
+  if(home){drawHome();return}
+  $('steps').innerHTML=T.map(x=>`<li class="${d[x]||''}"${x===t?' aria-current="step"':''}>${esc(NAME[x])}</li>`).join('');
+  $('bins').style.visibility=ask?'hidden':'';
+  if(ask){
+    // One habit's own record after a skip. The last card shows the whole routine.
+    const all=Object.values(S.days),count=(x,v)=>all.filter(o=>o[x]===v).length,sum=v=>T.reduce((n,x)=>n+count(x,v),0),times=n=>`<b>${n}</b> ${n===1?'time':'times'}`;
+    // "Only" would sting when there are more skips than wins, so it is left out then.
+    const only=(skips,wins)=>skips<=wins?'only ':'',full=t===T[T.length-1],a=full?sum('skip'):count(t,'skip'),b=full?sum('done'):count(t,'done');
+    card.innerHTML='<div class="rec">'+(full?`<p>Since ${since()}, you've completed</p><dl>${T.map(x=>`<dt>${esc(NAME[x])}</dt><dd>${count(x,'done')}</dd>`).join('')}</dl><p>and skipped ${only(a,b)}<b>${a}</b>.</p>`
+      :`<h2>${esc(NAME[t])}</h2><p>Since ${since()}, you've completed this ${times(b)} and skipped it ${only(a,b)}${times(a)}.</p>`)+'<button id="onward">Keep going</button></div>';
+    $('onward').onclick=()=>{if(busy)return;S.ask=null;save();swap()};
+  }else{
+    card.innerHTML=`<h1>${esc(NAME[t])}</h1>`;
+  }}
+function drawHome(){
+  const h=new Date().getHours();
+  $('hello').textContent=(h<3||h>=18?'Good evening':h<12?'Good morning':'Good afternoon')+' '+S.name;
+  $('sub').textContent=nice(today);week('weekAM','am',AM);week('weekPM','pm',PM)}
+// Monday to Sunday. Each circle fills up with the share of that day's cards that were done.
+// A past day is measured against the habits the person had on that day.
+function week(id,part,now){
+  const mon=(new Date(today+'T12:00').getDay()+6)%7;
+  $(id).replaceChildren(...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((name,i)=>{
+    const d=new Date(today+'T12:00');d.setDate(d.getDate()+i-mon);const k=key(d),v=S.days[k],T=v?.[part]||now,n=v?T.filter(t=>v[t]==='done').length:0,li=document.createElement('li');
+    li.textContent=name;li.style.setProperty('--full',n/T.length*100+'%');li.title=k>today?name:`${n} of ${T.length} done`;li.setAttribute('aria-label',k>today?name+', still to come':`${name}, ${n} of ${T.length} done`);
+    if(k>today)li.className='next';if(k===today)li.setAttribute('aria-current','date');return li}))}
+const enter=el=>el.animate([{opacity:0,transform:'translateY(70px) scale(.93)'},{opacity:1,transform:'none'}],{duration:ms(560),easing:'cubic-bezier(.2,.8,.2,1)'}).finished;
+async function swap(){busy=true;
+  if(!$('flow').hidden)await card.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-50px) scale(.96)'}],{duration:ms(240),easing:'ease-in',fill:'forwards'}).finished.then(a=>{card.style.opacity=0;a.cancel()});
+  draw();if(S.ask)busy=false;await arrive();busy=false}
+
+// Drop a card on a spot. The choice is saved first, then animated.
+async function drop(kind,o){
+  const t=current();if(busy||!t||S.ask)return;busy=true;
+  const base=rest(),b=bins[kind].getBoundingClientRect(),w=base.width,h=base.height;o=o||[w/2,h/2];
+  day(today)[t]=kind;day(today)[shown===PM?'pm':'am']=[...shown];if(kind==='skip')S.ask={day:today,t};save();
+  const k=.08,tx=b.x+b.width/2-base.x-(o[0]+(w/2-o[0])*k),ty=b.y+b.height/2-base.y-(o[1]+(h/2-o[1])*k),c=getComputedStyle(card);
+  card.style.transformOrigin=`${o[0]}px ${o[1]}px`;bins[kind].classList.add('over');
+  await card.animate([{translate:c.translate,scale:c.scale,opacity:1},{translate:`${tx}px ${ty}px`,scale:k,opacity:.1}],{duration:ms(340),easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'}).finished.then(a=>{card.style.opacity=0;a.cancel()});
+  bins[kind].classList.remove('over');draw();if(S.ask)busy=false;await arrive();busy=false;
+  if(!$('home').hidden)$('hello').focus({preventScroll:true})}
+const over=e=>Object.keys(bins).find(k=>{const r=bins[k].getBoundingClientRect();return e.clientX>r.left-12&&e.clientX<r.right+12&&e.clientY>r.top-12&&e.clientY<r.bottom+12});
+const light=k=>{for(const x in bins)bins[x].classList.toggle('over',x===k)};
+card.onpointerdown=e=>{if(busy||g||e.button||card.classList.contains('ask')||e.target.closest('input,button'))return;
+  document.activeElement?.blur?.();const r=rest();g={id:e.pointerId,x:e.clientX,y:e.clientY,o:[e.clientX-r.x,e.clientY-r.y],on:false};card.setPointerCapture(e.pointerId)};
+card.onpointermove=e=>{if(!g||e.pointerId!==g.id)return;const x=e.clientX-g.x,y=e.clientY-g.y;
+  if(!g.on){if(Math.hypot(x,y)<5)return;g.on=true;card.classList.remove('home');card.classList.add('lift');card.style.transformOrigin=`${g.o[0]}px ${g.o[1]}px`;card.style.scale=.6}
+  card.style.translate=`${x}px ${y}px`;light(over(e))};
+const back=()=>{light();card.classList.remove('lift');card.classList.add('home');card.style.translate='0px 0px';card.style.scale=1};
+card.onpointerup=e=>{if(!g||e.pointerId!==g.id)return;const was=g,k=g.on&&over(e);g=null;if(k){light();drop(k,was.o)}else if(was.on)back()};
+card.onpointercancel=()=>{if(g?.on)back();g=null};
+card.ondragstart=e=>e.preventDefault();
+// The mouse has to drag. The keyboard (Tab, then Enter) can choose a spot directly.
+for(const k in bins)bins[k].onclick=e=>{if(e.detail===0)drop(k);else if(!busy)card.animate([{transform:'none'},{transform:'translateY(14px)'},{transform:'none'}],{duration:ms(380),easing:'ease-in-out'})};
+$('back').onclick=()=>{if(busy)return;const d=day(today),l=[...shown].reverse().find(t=>d[t]);if(!l)return;d[l]='';S.ask=null;save();swap()};
+
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
+for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}};
+function drawLog(){
+  const L=[];for(const [k,v] of Object.entries(S.days))if(v.note.trim())L.push({k,l:'A time you went above and beyond',a:v.note,del:()=>{v.note='';}});
+  for(const x of S.slips)L.push({k:x.day,l:x.q,a:x.a,del:()=>{S.slips=S.slips.filter(y=>y!==x)}});
+  L.sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:0);$('logNone').hidden=L.length>0;
+  $('log').replaceChildren(...L.map(x=>{const li=document.createElement('li'),s=document.createElement('small'),p=document.createElement('p'),b=document.createElement('button');
+    s.textContent=nice(x.k)+'. '+x.l;p.textContent=x.a;b.textContent='Delete';b.onclick=()=>{if(b.dataset.sure){x.del();save();drawLog()}else{b.dataset.sure=1;b.textContent='Press again to delete for good'}};
+    li.append(s,p,b);return li}))}
+$('openLog').onclick=()=>{drawLog();$('logD').showModal()};
+$('openSet').onclick=()=>{$('dim').value=S.dim;$('backInfo').textContent='';pending=null;$('loadYes').hidden=true;$('who2').value=S.name;editors();$('setD').showModal()};
+
+// Photo: shrunk to screen size and kept in this browser's own storage.
+const idb=(mode,f)=>new Promise((res,rej)=>{const o=indexedDB.open('morning',1);o.onupgradeneeded=()=>o.result.createObjectStore('f');o.onerror=()=>rej(o.error);
+  o.onsuccess=()=>{const db=o.result,t=db.transaction('f',mode),r=f(t.objectStore('f'));t.oncomplete=()=>{db.close();res(r.result)};t.onabort=t.onerror=()=>{db.close();rej(t.error)}}});
+let url;function show(blob){if(url)URL.revokeObjectURL(url);url=blob?URL.createObjectURL(blob):'';const on=!!blob;if(on)$('photo').src=url;else $('photo').removeAttribute('src');$('original').hidden=on&&!own;$('photo').hidden=$('unpick').hidden=$('adjust').hidden=$('dimBox').hidden=!on;document.body.classList.toggle('pic',on)}
+const dim=()=>document.documentElement.style.setProperty('--dim',Math.max(0,1-(1-S.dim/100)*1.2));
+$('dim').oninput=e=>{S.dim=+e.target.value;dim();save()};
+// The view is kept as a centre point (0 to 1 across and down) and a zoom, so it suits any window size.
+function place(){const i=$('photo'),W=i.naturalWidth,H=i.naturalHeight;if(!W||i.hidden)return;
+  const w=innerWidth,h=innerHeight,k=Math.max(w/W,h/H)*S.pic.z,iw=W*k,ih=H*k,lim=(f,v,s)=>Math.min(0,Math.max(v-s,v/2-f*s));
+  const x=lim(S.pic.x,w,iw),y=lim(S.pic.y,h,ih);i.style.width=iw+'px';i.style.height=ih+'px';i.style.translate=`${x}px ${y}px`;return {x:(w/2-x)/iw,y:(h/2-y)/ih,iw,ih}}
+$('photo').onload=place;addEventListener('resize',place);
+let before=null,hold=null;
+const move=(dx,dy)=>{const p=place();if(!p)return;S.pic.x=Math.min(1,Math.max(0,p.x-dx/p.iw));S.pic.y=Math.min(1,Math.max(0,p.y-dy/p.ih));const q=place();S.pic.x=q.x;S.pic.y=q.y};
+const zoom=z=>{const p=place();if(!p)return;S.pic={x:p.x,y:p.y,z:Math.min(4,Math.max(1,z))};$('zoom').value=S.pic.z*100;place()};
+function fit(on){document.body.classList.toggle('fit',on);$('fitBar').hidden=!on;hold=null;$('bg').classList.remove('held');if(on){before={...S.pic};$('setD').close();$('zoom').value=S.pic.z*100;$('zoom').focus({preventScroll:true})}else before=null}
+const bg=$('bg');
+bg.onpointerdown=e=>{if(!before||e.button||hold)return;e.preventDefault();hold={id:e.pointerId,x:e.clientX,y:e.clientY};bg.setPointerCapture(e.pointerId);bg.classList.add('held')};
+bg.onpointermove=e=>{if(!hold||e.pointerId!==hold.id)return;move(e.clientX-hold.x,e.clientY-hold.y);hold.x=e.clientX;hold.y=e.clientY};
+bg.onpointerup=bg.onpointercancel=()=>{hold=null;bg.classList.remove('held')};
+bg.addEventListener('wheel',e=>{if(!before)return;e.preventDefault();zoom(S.pic.z*Math.exp(-e.deltaY*(e.ctrlKey?.01:.002)))},{passive:false});
+$('zoom').oninput=e=>zoom(e.target.value/100);
+$('adjust').onclick=()=>fit(true);
+$('fitOk').onclick=()=>{save();fit(false)};
+$('fitReset').onclick=()=>{S.pic={x:.5,y:.5,z:1};$('zoom').value=100;place()};
+const undo=()=>{S.pic=before;place();fit(false)};$('fitNo').onclick=undo;
+addEventListener('keydown',e=>{if(!before)return;if(e.key==='Escape')return undo();if(e.target===$('zoom'))return;const m={ArrowLeft:[30,0],ArrowRight:[-30,0],ArrowUp:[0,30],ArrowDown:[0,-30]}[e.key];if(m){e.preventDefault();move(...m)}});
+
+// iPhone photos (HEIC) are opened on this computer by a small decoder that ships with the page.
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('Missing '+src));document.head.append(s)});
+async function heic(f){const bytes=new Uint8Array(await f.arrayBuffer());let err;
+  for(const src of ['heic/libheif-wasm.js','heic/libheif-plain.js'])try{
+    self.libheif=undefined;await script(src);let L=self.libheif;if(typeof L==='function')L=L();L=await L;
+    const im=new L.HeifDecoder().decode(bytes)[0],w=im.get_width(),h=im.get_height(),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),d=x.createImageData(w,h);
+    await new Promise((ok,no)=>im.display(d,r=>r?ok():no(Error('Not decoded'))));x.putImageData(d,0,0);im.free?.();return c}catch(e){err=e;console.error(e)}
+  throw err}
+const isHeic=async f=>/ftyp(hei|hev|mif1|msf1)/.test(String.fromCharCode(...new Uint8Array(await f.slice(4,12).arrayBuffer())));
+$('pick').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('picInfo0').textContent=$('picInfo').textContent='Opening your photo. This can take a few seconds.';let b;
+  await new Promise(r=>setTimeout(r,60));const u=URL.createObjectURL(f);
+  try{let i=new Image(),W,H;i.src=u;try{await i.decode();W=i.naturalWidth;H=i.naturalHeight}catch(x){if(!await isHeic(f))throw x;i=await heic(f);W=i.width;H=i.height}
+    const k=Math.min(1,4000/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!b)throw 0}
+  catch{$('picInfo').textContent="This photo couldn't be opened. In the Photos app, choose File, then Export, pick JPEG, and try that copy.";$('picInfo0').textContent=$('picInfo').textContent;return}finally{URL.revokeObjectURL(u)}
+  S.pic={x:.5,y:.5,z:1};S.bg='';own=true;save();show(b);let kept=true;try{await idb('readwrite',s=>s.put(b,'photo'))}catch{kept=false}
+  $('picInfo').textContent=kept?'Done. Your photo stays on this computer.':"The photo is showing, but it couldn't be saved, so it will be gone next time.";
+  $('picInfo0').textContent=kept?'':$('picInfo').textContent;if(kept&&($('setD').open||!S.ready))fit(true)};
+const standard=async()=>{own=false;show(await(await fetch('photo.jpg')).blob())};
+$('unpick').onclick=async()=>{try{await idb('readwrite',s=>s.delete('photo'));own=false;S.bg='none';save();show(null);$('picInfo').textContent='Photo removed.'}catch{$('picInfo').textContent="The photo couldn't be removed. Try again."}};
+$('original').onclick=async()=>{try{await idb('readwrite',s=>s.delete('photo'));S.bg='';S.pic={x:.5,y:.5,z:1};save();await standard();$('picInfo').textContent='The original photo is back.'}catch{$('picInfo').textContent="That didn't work. Try again."}};
+
+// Backup
+$('save').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='daily-portal-backup-'+key(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);$('backInfo').textContent='Choose where to keep the file.'};
+const readBackup=async f=>{let o;try{o=JSON.parse(await f.text())}catch{}if(!o||typeof o.days!=='object'||!o.days)throw Error("That file isn't a backup from this app. Nothing changed.");
+  const c=clean({...o,ready:true});if(!c.ready)throw Error("This backup doesn't say which habits it holds, so it can't be used. Nothing changed.");return c};
+$('load').onchange=async e=>{const f=e.target.files[0];e.target.value='';pending=null;$('loadYes').hidden=true;if(!f)return;
+  try{pending=await readBackup(f);const n=Object.values(pending.days).filter(d=>Object.keys(d).some(isId)).length;$('backInfo').textContent=`This backup belongs to ${pending.name} and holds ${n} ${n===1?'logged day':'logged days'}. It will replace what is here now.`;$('loadYes').hidden=false}
+  catch(x){$('backInfo').textContent=x.message}};
+$('loadYes').onclick=()=>{S=pending;pending=null;save();load();$('who2').value=S.name;editors();$('loadYes').hidden=true;$('dim').value=S.dim;dim();place();draw();$('backInfo').textContent='Restored.'};
+
+setInterval(sync,20000);
+for(const e of ['visibilitychange','focus','pointermove'])(e==='visibilitychange'?document:window).addEventListener(e,()=>{if(!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))greet()});
+
+// The habit list, used on the welcome screens and in Settings.
+const IDEAS={am:['Meditation','Walk','Stretch','Make the bed','Drink water','Journal'],pm:['Exercise','Tidy up','Read','Walk','Time outside','In bed on time']};
+const ICON={up:'M6 14l6-6 6 6',down:'M6 10l6 6 6-6',off:'M7 7l10 10M17 7L7 17'};
+function editor(root,part){
+  const L=S.habits[part],low=t=>t.trim().toLowerCase();
+  const done=()=>{save();load();if(S.days[today]?.[part])S.days[today][part]=L.map(h=>h.id);save();gate()};
+  const add=t=>{t=t.trim().slice(0,40);if(!t||L.length>=MAX||L.some(h=>low(h.name)===low(t)))return false;
+    const i=S.habits.gone.findIndex(h=>h.in===part&&low(h.name)===low(t)),old=i>=0?S.habits.gone.splice(i,1)[0]:null;
+    L.push({id:old?old.id:'h'+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>(b%36).toString(36)).join(''),name:t});done();return true};
+  root.flush=()=>{const i=root.querySelector('.add input');if(i&&i.value.trim()){add(i.value);i.value='';paint()}};
+  function paint(focus){
+    const ol=document.createElement('ol');
+    const mini=(kind,label,off,fn)=>{const b=document.createElement('button');b.className='mini';b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[kind]}"/></svg>`;b.setAttribute('aria-label',label);b.title=label;b.disabled=off;b.onclick=fn;return b};
+    L.forEach((h,i)=>{const li=document.createElement('li'),t=document.createElement('input');t.type='text';t.maxLength=40;t.value=h.name;t.setAttribute('aria-label','Habit '+(i+1));
+      t.onchange=()=>{const v=t.value.trim();if(v&&!L.some(x=>x!==h&&low(x.name)===low(v))){h.name=v;done()}t.value=h.name};
+      const go=n=>{L.splice(i,1);L.splice(i+n,0,h);done();paint(i+n)};
+      li.append(t,mini('up','Move '+h.name+' up',!i,()=>go(-1)),mini('down','Move '+h.name+' down',i===L.length-1,()=>go(1)),
+        mini('off','Remove '+h.name,S.ready&&L.length===1,()=>{L.splice(i,1);S.habits.gone.push({id:h.id,name:h.name,in:part});done();paint()}));ol.append(li)});
+    root.replaceChildren(ol);
+    if(L.length<MAX){const a=document.createElement('div'),t=document.createElement('input'),b=document.createElement('button');a.className='add';t.type='text';t.maxLength=40;t.placeholder=L.length?'Add another':'Type a habit';t.setAttribute('aria-label',t.placeholder);b.textContent='Add';
+      const go=()=>{if(add(t.value)){paint();root.querySelector('.add input')?.focus()}else t.select()};b.onclick=go;t.oninput=()=>gate();t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}};a.append(t,b);root.append(a);
+      const left=IDEAS[part].filter(x=>!L.some(h=>low(h.name)===low(x)));
+      if(left.length){const box=document.createElement('div');box.className='ideas';box.append(...left.map(x=>{const c=document.createElement('button');c.textContent='+ '+x;c.setAttribute('aria-label','Add '+x);c.onclick=()=>{add(x);paint()};return c}));root.append(box)}}
+    if(focus!==undefined)root.querySelectorAll('ol input')[focus]?.focus()}
+  paint()}
+function editors(){editor($('edAM2'),'am');editor($('edPM2'),'pm')}
+$('who2').onchange=()=>{const v=$('who2').value.trim();if(v){S.name=v;save()}$('who2').value=S.name};
+$('setD').addEventListener('close',()=>{$('edAM2').flush?.();$('edPM2').flush?.();if(S.ready&&!document.body.classList.contains('fit')&&!busy)draw()});
+
+let step=0;
+const gate=()=>{if(S.ready)return;const typed=id=>!!$(id).querySelector('.add input')?.value.trim();$('next').disabled=step===0?!$('who').value.trim():step===1?!S.habits.am.length&&!typed('edAM'):step===2?!S.habits.pm.length&&!typed('edPM'):false};
+function welcome(n,focus=true){
+  step=n;for(const e of document.querySelectorAll('#setup [data-step]'))e.hidden=+e.dataset.step!==n;
+  document.querySelectorAll('.dotsteps li').forEach((e,i)=>e.classList.toggle('on',i<=n));
+  $('prev').style.visibility=n?'':'hidden';$('next').textContent=n===3?'Start':'Continue';$('adjust0').hidden=$('photo').hidden;
+  if(n===0)$('who').value=S.name;if(n===1)editor($('edAM'),'am');if(n===2)editor($('edPM'),'pm');gate();scrollTo(0,0);
+  const e=n===0?$('who'):document.querySelector(`#setup [data-step="${n}"] h1`);if(focus)e.focus({preventScroll:true})}
+$('who').oninput=()=>{S.name=$('who').value.slice(0,24);save();gate()};
+$('who').onkeydown=e=>{if(e.key==='Enter'&&!$('next').disabled){e.stopPropagation();$('next').click()}};
+$('prev').onclick=()=>step&&welcome(step-1);
+// Handwritten lines between the setup screens. Each plays once, so going back and forth stays quick.
+const LINES=[()=>[['Hello',S.name],["Let's choose the habits",'to check off first thing','in your day']],()=>[['Great list'],['Now for the items','to check off each evening']],()=>[],()=>[["You're good to go"]]],told=new Set();
+async function tell(n,change){
+  const L=told.has(n)?[]:LINES[n]();told.add(n);if(!L.length)return change();
+  busy=true;try{for(let i=0;i<L.length;i++){const p=write(L[i],L[i].join(' '),i<L.length-1);if(!i)change();await p}}finally{busy=false}}
+$('next').onclick=async()=>{
+  if(busy)return;
+  if(step===0){S.name=$('who').value.trim();$('who').blur()}if(step===1)$('edAM').flush();if(step===2)$('edPM').flush();save();
+  if(step<3){const n=step;await tell(n,()=>welcome(n+1,false));document.querySelector(`#setup [data-step="${n+1}"] h1`).focus({preventScroll:true});return}
+  if(!S.name)return welcome(0);if(!S.habits.am.length)return welcome(1);if(!S.habits.pm.length)return welcome(2);
+  // They were just greeted by name, so the usual greeting waits until the next routine.
+  today=dayOf();S.ready=true;S[greeted()]=today;save();load();await tell(3,draw)};
+$('pick0').onclick=()=>$('pick').click();$('adjust0').onclick=()=>fit(true);
+
+// A gift copy opens wrapped until it has been torn open once.
+const OPENED='portal.unwrapped';let wrapped=false;
+try{wrapped=!!GIFT&&localStorage.getItem(OPENED)!==GIFT.to}catch{}
+save();dim();draw();if(!S.ready)welcome(0,!wrapped);
+if(wrapped)wrapGift(GIFT.rows,ink,still.matches).then(()=>{wrapped=false;try{localStorage.setItem(OPENED,GIFT.to)}catch{}if(S.ready)greet();else $('who').focus({preventScroll:true})});else greet();
+idb('readonly',s=>s.get('photo')).catch(()=>null).then(async b=>{if(b){own=true;show(b)}else if(S.bg!=='none')await standard();else show(null);$('adjust0').hidden=$('photo').hidden}).catch(console.error);
+navigator.storage?.persist?.().catch(()=>{});
+// Tells the app these screens started properly. Without it, an update is taken back.
+document.documentElement.dataset.ready='1';
+}
+</script></body></html>
